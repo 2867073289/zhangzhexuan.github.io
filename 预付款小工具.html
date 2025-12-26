@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>预付款&房型赠送折扣计算工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background-color: #f5f5f5;
+            padding: 20px;
+            /* 新增：给body相对定位，确保右下角标识固定在可视区域 */
+            position: relative;
+            /* 预留底部空间，防止标识遮挡内容 */
+            padding-bottom: 50px;
+            min-height: 100vh;
+        }
+
+        .calculator-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+
+        /* 标签页导航样式 */
+        .tab-nav {
+            display: flex;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            background-color: #f7fafc;
+            border: 1px solid #eee;
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            font-size: 14px;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            background-color: #4299e1;
+            color: #fff;
+            border-color: #4299e1;
+        }
+
+        .tab-btn:hover:not(.active) {
+            background-color: #e2e8f0;
+        }
+
+        /* 标签页内容样式 */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .module {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .module:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        h2 {
+            font-size: 18px;
+            color: #555;
+            margin-bottom: 15px;
+        }
+
+        .input-group {
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            color: #333;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #4299e1;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #4299e1;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #3182ce;
+        }
+
+        .result {
+            margin-top: 15px;
+            padding: 12px;
+            background-color: #f7fafc;
+            border-radius: 5px;
+            font-size: 16px;
+            color: #333;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+        }
+
+        .result span {
+            color: #e53e3e;
+            font-weight: bold;
+        }
+
+        /* 新增：张哲轩出品 样式 */
+        .author-mark {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            font-size: 12px; /* 小字体不突兀 */
+            color: #999; /* 柔和灰色，不抢视线 */
+            z-index: 999; /* 确保显示在最上层 */
+            pointer-events: none; /* 不影响页面操作 */
+        }
+    </style>
+</head>
+<body>
+    <!-- 新增：右下角标识 -->
+    <div class="author-mark">张哲轩出品</div>
+
+    <div class="calculator-container">
+        <h1>预付款&房型赠送折扣计算工具</h1>
+
+        <!-- 标签页导航 -->
+        <div class="tab-nav">
+            <div class="tab-btn active" onclick="switchTab('tab1')">预付款折扣计算</div>
+            <div class="tab-btn" onclick="switchTab('tab2')">优惠后底价计算</div>
+            <div class="tab-btn" onclick="switchTab('tab3')">房型赠送折扣计算</div>
+        </div>
+
+        <!-- 标签页1：预付款折扣计算 -->
+        <div class="tab-content active" id="tab1">
+            <div class="module">
+                <h2>预付款金额折扣计算</h2>
+                <div class="input-group">
+                    <label for="rechargeAmount">充值金额（元）</label>
+                    <input type="number" id="rechargeAmount" placeholder="请输入充值金额，例如：1000" min="0" step="0.01">
+                </div>
+                <div class="input-group">
+                    <label for="giveAmount">赠送金额（元）</label>
+                    <input type="number" id="giveAmount" placeholder="请输入赠送金额，例如：200" min="0" step="0.01">
+                </div>
+                <button onclick="calculateDiscount()">计算折扣</button>
+                <div class="result" id="discountResult">
+                    折扣结果将在此显示
+                </div>
+            </div>
+        </div>
+
+        <!-- 标签页2：优惠后底价计算 -->
+        <div class="tab-content" id="tab2">
+            <div class="module">
+                <h2>优惠后商品/服务底价计算</h2>
+                <div class="input-group">
+                    <label for="basePrice">商品/服务底价（元）</label>
+                    <input type="number" id="basePrice" placeholder="请输入底价，例如：500" min="0" step="0.01">
+                </div>
+                <button onclick="calculateFinalPrice()">计算优惠后底价</button>
+                <div class="result" id="priceResult">
+                    优惠后底价将在此显示
+                </div>
+            </div>
+        </div>
+
+        <!-- 标签页3：房型赠送折扣计算 -->
+        <div class="tab-content" id="tab3">
+            <div class="module">
+                <h2>「几间送几间」房型折扣计算</h2>
+                <div class="input-group">
+                    <label for="buyRooms">购买间数（间）</label>
+                    <input type="number" id="buyRooms" placeholder="请输入购买间数，例如：10" min="1" step="1">
+                </div>
+                <div class="input-group">
+                    <label for="giveRooms">赠送间数（间）</label>
+                    <input type="number" id="giveRooms" placeholder="请输入赠送间数，例如：1" min="0" step="1">
+                </div>
+                <div class="input-group">
+                    <label for="buyRoomPrice">购买每间价格（元/间）</label>
+                    <input type="number" id="buyRoomPrice" placeholder="请输入购买每间价格，例如：200" min="0" step="0.01">
+                </div>
+                <div class="input-group">
+                    <label for="giveRoomPrice">赠送每间价格（元/间）</label>
+                    <input type="number" id="giveRoomPrice" placeholder="请输入赠送每间价格，例如：200" min="0" step="0.01">
+                </div>
+                <button onclick="calculateRoomDiscount()">计算房型折扣</button>
+                <div class="result" id="roomDiscountResult">
+                    房型折扣结果将在此显示
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 存储预付款计算出的折扣率
+        let discountRate = 0;
+
+        // 标签页切换函数
+        function switchTab(tabId) {
+            // 隐藏所有标签内容，移除所有按钮激活状态
+            const allTabContents = document.querySelectorAll('.tab-content');
+            const allTabBtns = document.querySelectorAll('.tab-btn');
+            
+            allTabContents.forEach(content => {
+                content.classList.remove('active');
+            });
+            allTabBtns.forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // 显示目标标签内容，激活目标按钮
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // 计算预付款折扣函数
+        function calculateDiscount() {
+            // 获取输入值
+            const recharge = parseFloat(document.getElementById("rechargeAmount").value) || 0;
+            const give = parseFloat(document.getElementById("giveAmount").value) || 0;
+            const resultDom = document.getElementById("discountResult");
+
+            // 验证输入
+            if (recharge <= 0) {
+                resultDom.innerHTML = "请输入大于0的充值金额！";
+                discountRate = 0;
+                return;
+            }
+
+            // 计算总金额（充值+赠送）
+            const totalAmount = recharge + give;
+            // 计算折扣率（实际支付/总到账金额）
+            discountRate = recharge / totalAmount;
+            // 计算折数（保留两位小数，例如：0.83 → 8.3折）
+            const discount = (discountRate * 10).toFixed(2);
+
+            // 显示结果
+            resultDom.innerHTML = `
+                总到账金额：<span>${totalAmount.toFixed(2)}</span> 元<br>
+                折扣率：<span>${discountRate.toFixed(4)}</span><br>
+                对应折数：<span>${discount}</span> 折
+            `;
+        }
+
+        // 计算优惠后底价函数
+        function calculateFinalPrice() {
+            // 获取输入值
+            const basePrice = parseFloat(document.getElementById("basePrice").value) || 0;
+            const resultDom = document.getElementById("priceResult");
+
+            // 验证输入
+            if (discountRate <= 0) {
+                resultDom.innerHTML = "请先计算有效的预付款折扣！";
+                return;
+            }
+            if (basePrice <= 0) {
+                resultDom.innerHTML = "请输入大于0的底价！";
+                return;
+            }
+
+            // 计算优惠后底价
+            const finalPrice = (basePrice * discountRate).toFixed(2);
+            // 计算节省金额
+            const saveAmount = (basePrice - finalPrice).toFixed(2);
+
+            // 显示结果
+            resultDom.innerHTML = `
+                原始底价：<span>${basePrice.toFixed(2)}</span> 元<br>
+                优惠后底价：<span>${finalPrice}</span> 元<br>
+                本次节省金额：<span>${saveAmount}</span> 元
+            `;
+        }
+
+        // 计算「几间送几间」房型折扣函数
+        function calculateRoomDiscount() {
+            // 获取输入值
+            const buyRooms = parseInt(document.getElementById("buyRooms").value) || 0;
+            const giveRooms = parseInt(document.getElementById("giveRooms").value) || 0;
+            const buyRoomPrice = parseFloat(document.getElementById("buyRoomPrice").value) || 0;
+            const giveRoomPrice = parseFloat(document.getElementById("giveRoomPrice").value) || 0;
+            const resultDom = document.getElementById("roomDiscountResult");
+
+            // 输入验证
+            if (buyRooms <= 0) {
+                resultDom.innerHTML = "请输入大于0的购买间数！";
+                return;
+            }
+            if (buyRoomPrice <= 0) {
+                resultDom.innerHTML = "请输入大于0的购买每间价格！";
+                return;
+            }
+
+            // 核心计算逻辑
+            const actualPayTotal = buyRooms * buyRoomPrice; // 实际支付总金额
+            const totalRoomValue = (buyRooms * buyRoomPrice) + (giveRooms * giveRoomPrice); // 总获得价值（买+送的总金额）
+            const roomDiscountRate = actualPayTotal / totalRoomValue; // 房型折扣率
+            const roomDiscount = (roomDiscountRate * 10).toFixed(2); // 对应折数
+
+            // 显示结果
+            resultDom.innerHTML = `
+                实际支付总金额：<span>${actualPayTotal.toFixed(2)}</span> 元<br>
+                总获得房型价值：<span>${totalRoomValue.toFixed(2)}</span> 元<br>
+                房型折扣率：<span>${roomDiscountRate.toFixed(4)}</span><br>
+                对应折数：<span>${roomDiscount}</span> 折
+            `;
+        }
+    </script>
+</body>
+</html>

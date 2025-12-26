@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>酒店底价批量测算</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        body {
+            background: #f5f5f5;
+            padding: 20px;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            transition: all 0.3s ease;
+        }
+        /* 主题色变量 - 默认绿色 */
+        :root {
+            --primary-color: #2D9961;
+            --primary-light: #f0f9f4;
+            --primary-hover: #237d4e;
+            --primary-border: #d1eed8;
+        }
+        /* 扩展配色主题 */
+        body.blue-theme {
+            --primary-color: #165DFF;
+            --primary-light: #e8f4ff;
+            --primary-hover: #0E48D9;
+            --primary-border: #d1e7ff;
+        }
+        body.orange-theme {
+            --primary-color: #FF7D00;
+            --primary-light: #fff4e8;
+            --primary-hover: #e06e00;
+            --primary-border: #ffeed1;
+        }
+        body.purple-theme {
+            --primary-color: #722ED1;
+            --primary-light: #f9f0ff;
+            --primary-hover: #6225b8;
+            --primary-border: #eadbff;
+        }
+        body.gray-theme {
+            --primary-color: #666666;
+            --primary-light: #f2f2f2;
+            --primary-hover: #555555;
+            --primary-border: #e5e5e5;
+        }
+        body.pink-theme {
+            --primary-color: #F5222D;
+            --primary-light: #fff1f0;
+            --primary-hover: #d91b26;
+            --primary-border: #ffccc7;
+        }
+        body.teal-theme {
+            --primary-color: #13C2C2;
+            --primary-light: #e6fffb;
+            --primary-hover: #0fb8b8;
+            --primary-border: #b5f5ec;
+        }
+        body.yellow-theme {
+            --primary-color: #FADB14;
+            --primary-light: #fffbe6;
+            --primary-hover: #e6c810;
+            --primary-border: #fff1b8;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: relative;
+            margin-bottom: 100px;
+        }
+        h1 {
+            font-size: 20px;
+            text-align: center;
+            margin-bottom: 25px;
+            color: var(--primary-color);
+        }
+        /* 档位选择：默认选中90% */
+        .rate-select {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: var(--primary-light);
+            border-radius: 6px;
+        }
+        .rate-select h3 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        .rate-select select {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            outline: none;
+            color: #333;
+        }
+        .rate-select select:focus {
+            border-color: var(--primary-color);
+        }
+        /* 核心：房型+早餐+卖价 输入区 1:5比例 */
+        .price-inputs {
+            margin-bottom: 20px;
+        }
+        .price-inputs h3 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        .input-header {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            padding: 8px 10px;
+            background: var(--primary-light);
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 14px;
+            color: var(--primary-color);
+        }
+        .col-room {
+            flex: 1; /* 房型+早餐 占1份 */
+            display: flex;
+            gap: 5px;
+        }
+        .col-room select {
+            flex: 1;
+        }
+        .col-price {
+            flex: 5; /* 卖价 占5份 */
+        }
+        .col-del {
+            width: 40px;
+        }
+        /* 输入行 */
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        /* 下拉选框通用样式 */
+        .room-select, .breakfast-select {
+            padding: 10px 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 12px;
+            outline: none;
+            width: 100%;
+        }
+        .room-select:focus, .breakfast-select:focus {
+            border-color: var(--primary-color);
+        }
+        /* 价格输入框（5份宽度） */
+        .price-input {
+            flex: 5;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            outline: none;
+        }
+        .price-input:focus {
+            border-color: var(--primary-color);
+        }
+        /* 删除按钮 */
+        .del-btn {
+            width: 40px;
+            height: 40px;
+            background: #ff4444;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .del-btn:hover {
+            background: #cc0000;
+        }
+        .del-btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+        /* 按钮组 */
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .add-btn, .clear-btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .add-btn {
+            background: var(--primary-light);
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+        }
+        .add-btn:hover {
+            background: var(--primary-border);
+        }
+        .clear-btn {
+            background: #f8f9fa;
+            color: #666;
+            border: 1px solid #ddd;
+        }
+        .calc-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-bottom: 25px;
+        }
+        .calc-btn:hover {
+            background: var(--primary-hover);
+        }
+        /* 结果+历史记录区 */
+        .result-history-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .result-area, .history-area {
+            border-radius: 8px;
+            background: white;
+            border: 1px solid #eee;
+        }
+        .section-header {
+            padding: 12px 15px;
+            background: var(--primary-light);
+            color: var(--primary-color);
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: 8px 8px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .clear-history-btn {
+            padding: 4px 8px;
+            font-size: 12px;
+            background: white;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .result-content, .history-content {
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .result-header, .history-table th {
+            display: flex;
+            padding: 10px;
+            background: var(--primary-light);
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 14px;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+        .result-row, .history-table td {
+            display: flex;
+            padding: 8px 10px;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+        .rh-col-room { flex: 1; }
+        .rh-col-breakfast { flex: 1; }
+        .rh-col-price { flex: 2; }
+        .rh-col-cost { flex: 2; }
+        .error {
+            color: #ff4444;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+        .empty-tip {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+        }
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        /* 底部设置区 */
+        .bottom-settings {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.98);
+            padding: 10px 20px;
+            border-top: 1px solid #eee;
+            box-shadow: 0 -2px 5px rgba(0,0,0,0.05);
+            z-index: 99;
+        }
+        .settings-inner {
+            max-width: 1000px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            font-size: 12px;
+        }
+        .color-select, .bg-upload {
+            flex: 1;
+            min-width: 200px;
+        }
+        .settings-inner h3 {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 5px;
+        }
+        .color-options {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .color-btn {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 1px solid #eee;
+            cursor: pointer;
+        }
+        .color-btn.active {
+            box-shadow: 0 0 0 1px var(--primary-color);
+        }
+        .color-green { background: #2D9961; }
+        .color-blue { background: #165DFF; }
+        .color-orange { background: #FF7D00; }
+        .color-purple { background: #722ED1; }
+        .color-gray { background: #666666; }
+        .color-pink { background: #F5222D; }
+        .color-teal { background: #13C2C2; }
+        .color-yellow { background: #FADB14; }
+        .color-cyan { background: #00B42A; }
+        .color-indigo { background: #536DFE; }
+        .color-brown { background: #8D6E63; }
+        .color-lime { background: #CDDC39; }
+        .bg-btn-group {
+            display: flex;
+            gap: 8px;
+        }
+        .upload-btn, .reset-bg-btn {
+            padding: 4px 8px;
+            border: 1px solid var(--primary-color);
+            background: white;
+            color: var(--primary-color);
+            border-radius: 3px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        #bgInput {
+            display: none;
+        }
+    </style>
+</head>
+<body class="green-theme">
+    <div class="container">
+        <h1>酒店底价批量测算</h1>
+        
+        <!-- 档位选择：默认选中90% -->
+        <div class="rate-select">
+            <h3>选择需要测算的底价档位：</h3>
+            <select id="rateSelect" onchange="clearOnRateChange()">
+                <option value="90" selected>90% (卖价×0.9)</option>
+                <option value="88">88% (卖价×0.88)</option>
+                <option value="85">85% (卖价×0.85)</option>
+            </select>
+        </div>
+        
+        <!-- 房型+早餐+卖价 输入区：房型/早餐默认空 -->
+        <div class="price-inputs">
+            <h3>选择房型/早餐 & 输入卖价（元）：</h3>
+            <div class="input-header">
+                <div class="col-room">
+                    <div>房型</div>
+                    <div>早餐</div>
+                </div>
+                <div class="col-price">卖价</div>
+                <div class="col-del">删除</div>
+            </div>
+            <div id="priceList">
+                <!-- 初始行：房型/早餐默认空选项 -->
+                <div class="input-row">
+                    <div class="col-room">
+                        <!-- 房型下拉：默认空选项 -->
+                        <select class="room-select">
+                            <option value="" selected>请选择</option>
+                            <optgroup label="大床房型">
+                                <option value="标准大床房">标准大床房</option>
+                                <option value="豪华大床房">豪华大床房</option>
+                                <option value="商务大床房">商务大床房</option>
+                                <option value="行政大床房">行政大床房</option>
+                                <option value="几木大床房">几木大床房</option>
+                                <option value="高级大床房">高级大床房</option>
+                                <option value="尊享大床房">尊享大床房</option>
+                                <option value="影音大床房">影音大床房</option>
+                                <option value="电竞大床房">电竞大床房</option>
+                                <option value="亲子大床房">亲子大床房</option>
+                                <option value="日式大床房">日式大床房</option>
+                            </optgroup>
+                            <optgroup label="双床房型">
+                                <option value="标准双床房">标准双床房</option>
+                                <option value="豪华双床房">豪华双床房</option>
+                                <option value="商务双床房">商务双床房</option>
+                                <option value="行政双床房">行政双床房</option>
+                                <option value="几木双床房">几木双床房</option>
+                                <option value="高级双床房">高级双床房</option>
+                                <option value="尊享双床房">尊享双床房</option>
+                                <option value="影音双床房">影音双床房</option>
+                                <option value="电竞双床房">电竞双床房</option>
+                                <option value="亲子双床房">亲子双床房</option>
+                            </optgroup>
+                            <optgroup label="三人/多人房型">
+                                <option value="三人房">三人房</option>
+                                <option value="四人房">四人房</option>
+                                <option value="家庭房">家庭房</option>
+                                <option value="连通房">连通房</option>
+                            </optgroup>
+                            <optgroup label="套房/特色房型">
+                                <option value="商务套房">商务套房</option>
+                                <option value="行政套房">行政套房</option>
+                                <option value="豪华套房">豪华套房</option>
+                                <option value="总统套房">总统套房</option>
+                                <option value="海景套房">海景套房</option>
+                                <option value="复式套房">复式套房</option>
+                                <option value="公寓套房">公寓套房</option>
+                                <option value="无障碍房">无障碍房</option>
+                                <option value="钟点房">钟点房</option>
+                            </optgroup>
+                        </select>
+                        <!-- 早餐下拉：默认空选项 -->
+                        <select class="breakfast-select">
+                            <option value="" selected>请选择</option>
+                            <option value="无早">无早</option>
+                            <option value="单早">单早</option>
+                            <option value="双早">双早</option>
+                        </select>
+                    </div>
+                    <input type="number" class="price-input" placeholder="请输入卖价" min="0" step="0.01">
+                    <button class="del-btn" onclick="deleteRow(this)" disabled>×</button>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="add-btn" onclick="addPriceRow()">+ 添加更多房型</button>
+                <button class="clear-btn" onclick="clearAllPrices()">🗑️ 清空所有内容</button>
+            </div>
+            <!-- 错误提示仅验证价格 -->
+            <div class="error" id="errorTip">请输入有效的卖价（大于0）</div>
+        </div>
+        
+        <button class="calc-btn" onclick="calculateAll()">批量测算底价</button>
+        
+        <!-- 结果展示 -->
+        <div class="result-history-wrapper">
+            <div class="result-area">
+                <div class="section-header">测算结果</div>
+                <div class="result-content" id="resultContent">
+                    <div class="empty-tip">测算结果将显示在这里</div>
+                </div>
+            </div>
+            <div class="history-area">
+                <div class="section-header">
+                    测算历史记录
+                    <button class="clear-history-btn" onclick="clearHistory()">清空历史</button>
+                </div>
+                <div class="history-content" id="historyContent">
+                    <div class="empty-tip">暂无测算记录</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 底部主题/背景设置 -->
+    <div class="bottom-settings">
+        <div class="settings-inner">
+            <div class="color-select">
+                <h3>主题颜色：</h3>
+                <div class="color-options">
+                    <div class="color-btn color-green active" onclick="changeTheme('green')"></div>
+                    <div class="color-btn color-blue" onclick="changeTheme('blue')"></div>
+                    <div class="color-btn color-orange" onclick="changeTheme('orange')"></div>
+                    <div class="color-btn color-purple" onclick="changeTheme('purple')"></div>
+                    <div class="color-btn color-gray" onclick="changeTheme('gray')"></div>
+                    <div class="color-btn color-pink" onclick="changeTheme('pink')"></div>
+                    <div class="color-btn color-teal" onclick="changeTheme('teal')"></div>
+                    <div class="color-btn color-yellow" onclick="changeTheme('yellow')"></div>
+                    <div class="color-btn color-cyan" onclick="changeTheme('cyan')"></div>
+                    <div class="color-btn color-indigo" onclick="changeTheme('indigo')"></div>
+                    <div class="color-btn color-brown" onclick="changeTheme('brown')"></div>
+                    <div class="color-btn color-lime" onclick="changeTheme('lime')"></div>
+                </div>
+            </div>
+            <div class="bg-upload">
+                <h3>自定义背景：</h3>
+                <div class="bg-btn-group">
+                    <label class="upload-btn">
+                        上传图片
+                        <input type="file" id="bgInput" accept="image/*">
+                    </label>
+                    <button class="reset-bg-btn" onclick="resetBackground()">重置背景</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let calculationHistory = JSON.parse(localStorage.getItem('calcHistory')) || [];
+        renderHistory();
+
+        // 1. 新增房型行：默认空选项
+        function addPriceRow() {
+            const priceList = document.getElementById('priceList');
+            const rows = priceList.querySelectorAll('.input-row');
+            rows.forEach(row => row.querySelector('.del-btn').disabled = false);
+
+            const newRow = document.createElement('div');
+            newRow.className = 'input-row';
+            newRow.innerHTML = `
+                <div class="col-room">
+                    <select class="room-select">
+                        <option value="" selected>请选择</option>
+                        <optgroup label="大床房型">
+                            <option value="标准大床房">标准大床房</option>
+                            <option value="豪华大床房">豪华大床房</option>
+                            <option value="商务大床房">商务大床房</option>
+                            <option value="行政大床房">行政大床房</option>
+                            <option value="几木大床房">几木大床房</option>
+                            <option value="高级大床房">高级大床房</option>
+                            <option value="尊享大床房">尊享大床房</option>
+                            <option value="影音大床房">影音大床房</option>
+                            <option value="电竞大床房">电竞大床房</option>
+                            <option value="亲子大床房">亲子大床房</option>
+                            <option value="日式大床房">日式大床房</option>
+                        </optgroup>
+                        <optgroup label="双床房型">
+                            <option value="标准双床房">标准双床房</option>
+                            <option value="豪华双床房">豪华双床房</option>
+                            <option value="商务双床房">商务双床房</option>
+                            <option value="行政双床房">行政双床房</option>
+                            <option value="几木双床房">几木双床房</option>
+                            <option value="高级双床房">高级双床房</option>
+                            <option value="尊享双床房">尊享双床房</option>
+                            <option value="影音双床房">影音双床房</option>
+                            <option value="电竞双床房">电竞双床房</option>
+                            <option value="亲子双床房">亲子双床房</option>
+                        </optgroup>
+                        <optgroup label="三人/多人房型">
+                            <option value="三人房">三人房</option>
+                            <option value="四人房">四人房</option>
+                            <option value="家庭房">家庭房</option>
+                            <option value="连通房">连通房</option>
+                        </optgroup>
+                        <optgroup label="套房/特色房型">
+                            <option value="商务套房">商务套房</option>
+                            <option value="行政套房">行政套房</option>
+                            <option value="豪华套房">豪华套房</option>
+                            <option value="总统套房">总统套房</option>
+                            <option value="海景套房">海景套房</option>
+                            <option value="复式套房">复式套房</option>
+                            <option value="公寓套房">公寓套房</option>
+                            <option value="无障碍房">无障碍房</option>
+                            <option value="钟点房">钟点房</option>
+                        </optgroup>
+                    </select>
+                    <select class="breakfast-select">
+                        <option value="" selected>请选择</option>
+                        <option value="无早">无早</option>
+                        <option value="单早">单早</option>
+                        <option value="双早">双早</option>
+                    </select>
+                </div>
+                <input type="number" class="price-input" placeholder="请输入卖价" min="0" step="0.01">
+                <button class="del-btn" onclick="deleteRow(this)">×</button>
+            `;
+            priceList.appendChild(newRow);
+            
+            // 回车测算
+            newRow.querySelector('.price-input').addEventListener('keypress', e => {
+                if (e.key === 'Enter') calculateAll();
+            });
+        }
+
+        // 2. 删除行
+        function deleteRow(btn) {
+            const row = btn.parentElement;
+            const rows = document.querySelectorAll('.input-row');
+            if (rows.length <= 1) return;
+            row.remove();
+            if (document.querySelectorAll('.input-row').length === 1) {
+                document.querySelector('.del-btn').disabled = true;
+            }
+        }
+
+        // 3. 清空所有：重置为默认空状态
+        function clearAllPrices() {
+            // 清空价格输入框
+            document.querySelectorAll('.price-input').forEach(input => input.value = '');
+            // 重置房型为「请选择」
+            document.querySelectorAll('.room-select').forEach(select => select.value = '');
+            // 重置早餐为「请选择」
+            document.querySelectorAll('.breakfast-select').forEach(select => select.value = '');
+            // 清空结果
+            document.getElementById('resultContent').innerHTML = '<div class="empty-tip">测算结果将显示在这里</div>';
+            document.getElementById('errorTip').style.display = 'none';
+        }
+
+        // 4. 切换档位清空
+        function clearOnRateChange() {
+            clearAllPrices();
+        }
+
+        // 5. 核心测算逻辑：仅验证价格，不验证房型/早餐
+        function calculateAll() {
+            const rows = document.querySelectorAll('.input-row');
+            const errorTip = document.getElementById('errorTip');
+            const resultContent = document.getElementById('resultContent');
+            const rate = parseInt(document.getElementById('rateSelect').value) / 100;
+            let validData = [];
+            let hasError = false;
+
+            rows.forEach(row => {
+                // 仅验证价格（移除房型/早餐验证）
+                const priceInput = row.querySelector('.price-input');
+                const price = parseFloat(priceInput.value);
+                if (isNaN(price) || price <= 0) {
+                    hasError = true;
+                    return;
+                }
+
+                // 即使房型/早餐为空，也正常获取（空字符串）
+                const room = row.querySelector('.room-select').value || '';
+                const breakfast = row.querySelector('.breakfast-select').value || '';
+
+                validData.push({
+                    room: room,
+                    breakfast: breakfast,
+                    price: price.toFixed(2),
+                    cost: (price * rate).toFixed(2)
+                });
+            });
+
+            // 错误处理：仅判断价格是否有效
+            if (hasError || validData.length === 0) {
+                errorTip.style.display = 'block';
+                return;
+            }
+            errorTip.style.display = 'none';
+
+            // 渲染结果（空房型/早餐显示为空）
+            let resultHTML = '<div class="result-header">';
+            resultHTML += '<div class="rh-col-room">房型</div>';
+            resultHTML += '<div class="rh-col-breakfast">早餐</div>';
+            resultHTML += '<div class="rh-col-price">卖价（元）</div>';
+            resultHTML += '<div class="rh-col-cost">底价（元）</div>';
+            resultHTML += '</div>';
+
+            validData.forEach(item => {
+                resultHTML += '<div class="result-row">';
+                resultHTML += `<div class="rh-col-room">${item.room}</div>`; // 空则显示空
+                resultHTML += `<div class="rh-col-breakfast">${item.breakfast}</div>`; // 空则显示空
+                resultHTML += `<div class="rh-col-price">¥${item.price}</div>`;
+                resultHTML += `<div class="rh-col-cost">¥${item.cost}</div>`;
+                resultHTML += '</div>';
+            });
+            resultContent.innerHTML = resultHTML;
+
+            // 保存历史
+            const time = new Date().toLocaleString();
+            calculationHistory.unshift({ 
+                time: time, 
+                rate: document.getElementById('rateSelect').options[document.getElementById('rateSelect').selectedIndex].text, 
+                data: validData 
+            });
+            localStorage.setItem('calcHistory', JSON.stringify(calculationHistory));
+            renderHistory();
+        }
+
+        // 6. 渲染历史记录
+        function renderHistory() {
+            const historyContent = document.getElementById('historyContent');
+            if (calculationHistory.length === 0) {
+                historyContent.innerHTML = '<div class="empty-tip">暂无测算记录</div>';
+                return;
+            }
+
+            let historyHTML = '';
+            calculationHistory.forEach(item => {
+                historyHTML += `<div class="history-item" style="margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #eee;">`;
+                historyHTML += `<div class="history-time" style="font-size: 12px; color: #999; margin-bottom: 5px;">${item.time}</div>`;
+                historyHTML += `<div class="history-rate" style="font-size: 12px; color: #666; margin-bottom: 5px;">档位：${item.rate}</div>`;
+                historyHTML += '<table class="history-table">';
+                historyHTML += '<tr><th class="rh-col-room">房型</th><th class="rh-col-breakfast">早餐</th><th class="rh-col-price">卖价</th><th class="rh-col-cost">底价</th></tr>';
+                item.data.forEach(row => {
+                    historyHTML += `<tr><td>${row.room}</td><td>${row.breakfast}</td><td>¥${row.price}</td><td>¥${row.cost}</td></tr>`;
+                });
+                historyHTML += '</table></div>';
+            });
+            historyContent.innerHTML = historyHTML;
+        }
+
+        // 7. 清空历史
+        function clearHistory() {
+            if (confirm('确定清空历史记录？')) {
+                calculationHistory = [];
+                localStorage.removeItem('calcHistory');
+                renderHistory();
+            }
+        }
+
+        // 8. 主题切换
+        function changeTheme(theme) {
+            document.body.className = '';
+            document.body.classList.add(`${theme}-theme`);
+            document.querySelectorAll('.color-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`.color-${theme}`).classList.add('active');
+        }
+
+        // 9. 背景设置
+        document.getElementById('bgInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    document.body.style.backgroundImage = `url(${event.target.result})`;
+                    localStorage.setItem('customBg', event.target.result);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function resetBackground() {
+            document.body.style.backgroundImage = '';
+            localStorage.removeItem('customBg');
+        }
+
+        // 初始化背景
+        window.onload = function() {
+            const savedBg = localStorage.getItem('customBg');
+            if (savedBg) document.body.style.backgroundImage = `url(${savedBg})`;
+        };
+    </script>
+</body>
+</html>
